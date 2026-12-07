@@ -8,9 +8,9 @@ description: "Recognize that a defect the user reports has come up BEFORE and gi
 The standard: when the same issue is mentioned **two or more times**, a patch
 is no longer acceptable — the fix must make the class impossible to reintroduce silently.
 Sessions cannot see each other, so a repeat ALWAYS looks new unless you check history first.
-In one case, a keycap misalignment reached a third report before the user had to say "this isn't the first
-time"; the cause (⌘⇧ glyphs missing from the app's fonts, six separate keycap styles) had
-been there all along.
+For example, misaligned keyboard-shortcut keycaps can reach a third report before anyone says
+"this isn't the first time", though the cause (⌘⇧ glyphs missing from the app's fonts, six
+separate keycap styles) had been there all along.
 
 ## 1. Detect — before touching code for any reported defect
 
@@ -26,7 +26,7 @@ grep -niE '<words>' CLAUDE.md                           # project gotchas / stan
 git log --oneline -i --grep='<word>' | head -20         # past fix commits
 ```
 
-When the project keeps issue notes (a folder of bug-report notes), grep those
+When the project keeps issue notes (a notes folder or issue tracker), grep those
 too — `grep -rliE '<words>' "<notes folder>"` — and the session transcripts as
 a last resort (`grep -l -iE '<words>' ~/.claude/projects/<slug>/*.jsonl`).
 
@@ -37,12 +37,12 @@ a last resort (`grep -l -iE '<words>' ~/.claude/projects/<slug>/*.jsonl`).
 | Same SYMPTOM, any surface or cause (keycaps misaligned in Settings, then the strip) | A different symptom in the same component |
 | An earlier fix that addressed one instance | A new feature request that touches the same area |
 | The user's own words calling it a repeat — even with no ledger hit | |
-| The same CLASS in a new flow: an earlier fix covered one path (e.g. a restored selection the view no longer held) and the report arrives through another (an account filter change left an excluded email in the pane) | A look-alike whose cause is a different class (a slow fetch is not a stale selection) |
+| The same CLASS in a new flow: an earlier fix covered one path (a restored selection the view no longer held) and the report arrives through another (an account filter change left an excluded email in the pane) | A look-alike whose cause is a different class (a slow fetch is not a stale selection) |
 
 | A WRITTEN RULE already covered the class but named it too narrowly (e.g. a skill said "never put a margin on a LINE"; the `---` rule WIDGET carried the margin and made the cursor jump) | |
 | The first fix went into ONE instance and a skill NOTE, never into the TOOL that does the action (e.g. one automation was fixed and a note written, while the shared helper every other path calls kept doing it). A note is not the producer: fix the tool every path goes through, and add a hook or check that blocks the old way | |
-| The first fix took the user's word in the CODE's narrower meaning (a request that "text blocks should have a copy button"; the code's comment defined a text block as a fence, so only 4-space blocks were added and the user reported inline code two days later). Before fixing a request that names a category or says "all", list every kind of thing on the user's screen that word could cover, and build for all of them or name the ones left out | |
-| The fix SWAPPED the thing the user objected to for a look-alike (design preview pages: page screenshots → live scaled frames of the pages → a switcher strip above the page; "I'm still seeing screenshots", then "never include these top frames"). To the user it is the same thing whatever draws it. Fix = remove the whole category (the bare page, nothing added), never a new kind of wrapper | |
+| The first fix took the user's word in the CODE's narrower meaning (e.g. "text blocks should have a copy button"; the code's comment defined a text block as a fence, so only 4-space blocks were added and the user reported inline code two days later). Before fixing a request that names a category or says "all", list every kind of thing on the user's screen that word could cover, and build for all of them or name the ones left out | |
+| The fix SWAPPED the thing the user objected to for a look-alike (e.g. design pages: page screenshots → live scaled frames of the pages → a switcher strip above the page; "I'm still seeing screenshots", then "never include these top frames"). To the user it is the same thing whatever draws it. Fix = remove the whole category (the bare page, nothing added), never a new kind of wrapper | |
 
 When the signals can't be read, **treat it as a repeat**.
 
@@ -62,7 +62,7 @@ cause, and still treat it as a repeat.
 
 *Trigger:* the user asks whether a feature was already built here and how it got lost ("investigate if this feature was
 already implemented, if so how did it get lost?"). *Discrimination:* "lost" assumes it once shipped in THIS project.
-In one case, "(DEMO)" in every page title had never been in either of the project's repos: `git log --all -S'(DEMO)'` was empty
+For example, a "(DEMO)" tag in every page title had never been in either of the project's repos: `git log --all -S'(DEMO)'` was empty
 in both. The user had asked for it four days earlier for a different demo site, built from another repo. Grepping only this
 project's own transcripts (`~/.claude/projects/<slug>/`) misses that. *Action:* (1) `git log --all --oneline
 -S'<exact text>'` in every repo the feature should live in. A hit means it was removed: name the commit that dropped
@@ -76,6 +76,20 @@ lost for real later.
 - **Trigger:** the report is a DELAY or a stall ("took about 15 seconds", "two windows opened after a while") and nothing records timings (no log, no trace), so the cause can't be proven from the code.
 - **Discrimination:** reading code and guessing ships a fix for the wrong cause; measuring a copy of the data proves only that ONE path is fast. In the case behind this rule, the database write measured 17 ms on a copy, yet the real stall was six overlapping reads at launch, 2.3–4.3 s each, which no code reading showed.
 - **Action:** in the same turn, add an EVENT-DRIVEN slow-step log (no timer, no background watcher): one line when an IPC call runs past a budget (exempt calls that wait on the network or a dialog), when a key reaches the page late (`performance.now() - e.timeStamp`), when a verb's handler runs long, and for each window open with the wait until it shows. Cap the file size. Fix what IS provable, and say plainly which cause is NOT found yet. Read the log after the next build: it often names the cause within minutes. For overlapping reads, the fix is one at a time with one rerun (`singleFlight`) plus "only the newest answer lands".
+
+### A defect that "happened too fast to screenshot"
+
+- **Trigger:** the report says it flashed, "for a second", "too fast to screenshot", or the user sends an OLD screenshot of
+  a look-alike instead.
+- **Discrimination:** the end state is right, so every check that looks AFTER the action passes. The cause sits
+  between two awaited calls: in an email client, Update Filter = create the new filter, then delete the old (Gmail has no
+  update), and the store learned of the new one before the delete answered, so the still-open box drew both for that
+  round trip. A plain slow screen ("it took 15 s") is the section above, not this.
+- **Action:** (1) list every `await` in the flow and what the screen draws between them; (2) fix the order: finish
+  every remote call, close the surface, then apply the store change in ONE batched update (a failed second call gets
+  its own toast); (3) guard: slow the mock's second call (a mock delay setting), record every state from before the
+  click to after it with a `MutationObserver`, and assert no recorded state breaks the rule; it must fail on the old
+  order first (there: pill counts 1 → 2, fix stays 1).
 
 ## 2. The permanent fix — all four, or it isn't permanent
 
