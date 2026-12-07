@@ -37,7 +37,7 @@ Before fixing any bug, the AI checks whether it has been fixed before, and a rep
 - 🧹 **Catches every copy** — every match, its twins, every starting view, every repo it reaches
 - 🚨 **Guards that fail like production** — real data samples, every page and state, proven on old code
 - 📏 **Fixes the rule, not just the code** — widens rules that were too narrow, deletes templates the AI repeats
-- 🔬 **Reproduces before fixing again** — under real load, with a timing log for stalls
+- 🔬 **Catches bugs too fast or slow to see** — a timing log for stalls, a recorder for flashes
 
 ---
 
