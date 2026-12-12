@@ -8,7 +8,7 @@ description: "Recognize that a defect the user reports has come up BEFORE and gi
 The standard: when the same issue is mentioned **two or more times**, a patch
 is no longer acceptable — the fix must make the class impossible to reintroduce silently.
 Sessions cannot see each other, so a repeat ALWAYS looks new unless you check history first.
-One app's keycap misalignment reached a third report before the user had to say "this isn't the first
+In one case a keycap misalignment reached a third report before the user had to say "this isn't the first
 time"; the cause (⌘⇧ glyphs missing from the app's fonts, six separate keycap styles) had
 been there all along.
 
@@ -26,7 +26,7 @@ grep -niE '<words>' CLAUDE.md                           # project gotchas / stan
 git log --oneline -i --grep='<word>' | head -20         # past fix commits
 ```
 
-When the project keeps issue notes (a notes folder or tracker export), grep those
+When the project keeps issue notes (a notes folder or issue tracker), grep those
 too — `grep -rliE '<words>' "<notes folder>"` — and the session transcripts as
 a last resort (`grep -l -iE '<words>' ~/.claude/projects/<slug>/*.jsonl`).
 
@@ -39,9 +39,9 @@ a last resort (`grep -l -iE '<words>' ~/.claude/projects/<slug>/*.jsonl`).
 | The user's own words calling it a repeat — even with no ledger hit | |
 | The same CLASS in a new flow: an earlier fix covered one path (a restored selection the view no longer held) and the report arrives through another (an account filter change left an excluded email in the pane) | A look-alike whose cause is a different class (a slow fetch is not a stale selection) |
 
-| A WRITTEN RULE already covered the class but named it too narrowly (a skill said "never put a margin on a LINE"; the `---` rule WIDGET carried the margin and made the cursor jump) | |
-| The first fix went into ONE instance and a skill NOTE, never into the TOOL that does the action (an automation opened in the wrong folder; the first fix changed one automation and wrote a note, while the shared helper script kept doing it). A note is not the producer: fix the tool every path goes through, and add a hook or check that blocks the old way | |
-| The first fix took the user's word in the CODE's narrower meaning ("text blocks should have a copy button"; the code's comment defined a text block as a fence, so only 4-space blocks were added and the user reported inline code two days later). Before fixing a request that names a category or says "all", list every kind of thing on the user's screen that word could cover, and build for all of them or name the ones left out | |
+| A WRITTEN RULE already covered the class but named it too narrowly (e.g. a skill said "never put a margin on a LINE"; the `---` rule WIDGET carried the margin and made the cursor jump) | |
+| The first fix went into ONE instance and a skill NOTE, never into the TOOL that does the action (e.g. a script opened files in the wrong folder; the first fix patched one script and wrote a note, while the shared helper every path used kept doing it). A note is not the producer: fix the tool every path goes through, and add a hook or check that blocks the old way | |
+| The first fix took the user's word in the CODE's narrower meaning (e.g. "text blocks should have a copy button"; the code's comment defined a text block as a fence, so only 4-space blocks were added and the user reported inline code two days later). Before fixing a request that names a category or says "all", list every kind of thing on the user's screen that word could cover, and build for all of them or name the ones left out | |
 | The fix SWAPPED the thing the user objected to for a look-alike (design preview pages: page screenshots → live scaled frames of the pages → a switcher strip above the page; "I'm still seeing screenshots", then "never include these top frames"). To the user it is the same thing whatever draws it. Fix = remove the whole category (the bare page, nothing added), never a new kind of wrapper | |
 
 When the signals can't be read, **treat it as a repeat**.
@@ -82,19 +82,19 @@ lost for real later.
 - **Trigger:** the report says it flashed, "for a second", "too fast to screenshot", or the user sends an OLD screenshot of
   a look-alike instead.
 - **Discrimination:** the end state is right, so every check that looks AFTER the action passes. The cause sits
-  between two awaited calls: in an email app, Update Filter = create the new filter, then delete the old (Gmail has no
+  between two awaited calls: in one email client, Update Filter = create the new filter, then delete the old (Gmail has no
   update), and the store learned of the new one before the delete answered, so the still-open box drew both for that
   round trip. A plain slow screen ("it took 15 s") is the section above, not this.
 - **Action:** (1) list every `await` in the flow and what the screen draws between them; (2) fix the order: finish
   every remote call, close the surface, then apply the store change in ONE batched update (a failed second call gets
-  its own toast); (3) guard: slow the mock's second call (a delay knob on the mock), record every state from before the
+  its own toast); (3) guard: slow the mock's second call (a `__edxMock…Delay` knob), record every state from before the
   click to after it with a `MutationObserver`, and assert no recorded state breaks the rule; it must fail on the old
   order first (there: pill counts 1 → 2, fix stays 1).
 
 ## 2. The permanent fix — all four, or it isn't permanent
 
 **Steps 2 (twins) and 3 (a guard that fails) apply to EVERY defect fix, first report included.**
-*Trigger:* you are fixing any defect, new or repeat. *Discrimination:* two repeats in one email app came from a
+*Trigger:* you are fixing any defect, new or repeat. *Discrimination:* two repeats in one app came from a
 first fix that skipped them because this checklist ran only on second reports: a link-bubble width fix
 never looked at its twin, the hovered-link pill (same shape), which came back as "the URL types itself
 out"; a toolbar clamp shipped with `guard: none`, and a later change (the bar hides while the mouse is
@@ -107,7 +107,7 @@ each twin in the same change; write a test that fails on the old code.
    one new component / function. Patching the screen in the screenshot is the failure mode.
 2. **Sweep every instance.** `grep` the whole codebase for the pattern; migrate all of them
    in the same change, not only the one reported. **Include the TWINS**: when a flow
-   has two paths (new record vs linked; web vs native; edit vs preview mode),
+   has two paths (new item vs linked; web vs native; edit vs preview mode),
    the same defect or feature almost always exists on the other path — three gaps in one day
    came from fixing one path only. Name the twin in the fix and give it the same test.
    **The guard reads EVERY page and EVERY data state, never a hand-picked list.** *Trigger:* the
@@ -115,7 +115,7 @@ each twin in the same change; write a test that fails on the old code.
    card" scan). *Discrimination:* the phone test checked 7 hand-picked pages, so Filings and both fund pages scrolled
    sideways unseen; the look test read only the sample data and the List view, so an empty Today, an empty Pipeline
    and the Board view broke unseen; a missing page and an error page had no state in any test. *Action:* loop over the
-   app's shared every-page list (e.g. a `PAGES` array in `tests/e2e/pages.ts`), and add the states a sample can't reach as
+   app's shared every-page list (e.g. a `PAGES` list in `tests/e2e/pages.ts`), and add the states a sample can't reach as
    addresses: an empty filter (`?q=no-such-x`), each alternate view (`?view=board`), a missing address, a mistyped id.
    A state no test can reach (a whole empty database) gets one look in the screen review on a second server.
    The same holds for DATA a fix must reach: a sweep that rewrites stored links must
@@ -125,31 +125,32 @@ each twin in the same change; write a test that fails on the old code.
    Its first run found 6 columns a hand-written list had missed.
    **Sweep the CONTEXTS a fix runs in, not only the call sites.** *Trigger:* the fix lives
    inside a branch (a view check, a mode, `if inbox`, `if searching`), or the sweep is "every verb that does X".
-   *Discrimination:* in an email app, every archive / delete / move verb was swept for "archive in a search → Not shown in
+   *Discrimination:* in one email app, every archive / delete / move verb was swept for "archive in a search → Not shown in
    list", but each fix sat inside the Inbox-view branch; a saved search begun in a LABEL view ("Self in Inbox") never
    reached it, and the user reported it a second time the next day ("how did you miss this view"). The verbs were all
    covered; the places the user starts from were not. *Action:* list the states a user can be in when the verb runs
    (each view, each mode, search on or off, one account or many) and test the fix from each; put the fix BEFORE any
-   such gate, and make the guard check that order in the source (e.g. a guard test checking that every verb
-   calls the search hook before the first view check; 9 of 10 cases failed on the old code).
+   such gate, and make the guard check that order in the source (e.g. a `searchAdvance.guard.test.ts`: every verb
+   calls `noteSearchAct` before the first view check; 9 of 10 cases failed on the old code).
 3. **An automatic guard that FAILS on regression** — a unit test, a source-scanning test, a
    lint rule, a build-script check, or a hook. A note alone is not a guard. Pattern that
    worked (a `keycap.guard.test.ts`): a test that scans `src/**/*.tsx` for the banned
    shape (raw `<kbd`, a chord printed as JSX text) and lists every offender with file:line.
-   Another pattern (a `rename.test.ts`): a test that scans source
+   Another pattern (a `web/test/rename.test.ts`): a test that scans source
    for banned lifecycle listeners (e.g. `addEventListener("blur"` or `.onblur` on inline rename
    elements) to prevent fragile synthetic commit triggers. Make the guard's failure message say
    what to use instead.
    **The guard stays inside the project that had the defect; a hook for every project is an ask.**
    *Trigger:* the guard you are about to build would run outside this project: a global hook, a new line in the
-   settings every session loads. *Discrimination:* a guard that runs everywhere changes every session and project the user has, not just the one with the defect, so it is not yours to add unasked. A test or check in
+   settings every session loads. *Discrimination:* a global hook reaches every project the user works in, not only the one
+   with the defect, so building one unasked oversteps. A test or check in
    the project's own repo needs no ask. *Action:* build the project's guard; offer anything wider once, in one line,
    and build it only after a yes.
 
    **A shared build check or cross-repo rule must sweep every repo it reaches before it ships.**
-   *Trigger:* you add or edit a check in a script or rule that many repos share (a shared build check, a sync script, a global hook).
-   *Discrimination:* a new `/Applications` install-destination check was tested only on one repo and a 2-line `/tmp` mock; sweeping every repo then showed false positives on two-line `DEST_DIR` worktree-native scripts, Tauri `BUNDLE_SRC` scripts, iOS `devicectl` scripts, and launcher `$ASSETS` helpers. Testing a fleet-wide check on one repo + one synthetic mock hides the other architectures in the fleet.
-   *Action:* every shared check carries a `--self-test` mode that tests positive and negative fixtures for each build archetype (single-instance `/Applications`, worktree-native `DEST_DIR`, Tauri `BUNDLE_SRC`, iOS `devicectl`, launcher `$ASSETS`, plus negative `out/` and `~/Applications` mocks) AND sweeps every live git repo the check reaches to fail on any false positive before you report the change as done.
+   *Trigger:* you add or edit a check in a script, hook or rule that several repos share.
+   *Discrimination:* a new install-destination check tested on one repo and a 2-line `/tmp` mock passed, yet a sweep of every repo showed false positives on scripts built other ways (a custom `DEST_DIR`, a Tauri `BUNDLE_SRC`, iOS `devicectl` installs). Testing a fleet-wide check on one repo + one synthetic mock hides the other architectures in the fleet.
+   *Action:* every shared check carries a `--self-test` mode that tests positive and negative fixtures for each build archetype in use (e.g. `/Applications` installs, a custom `DEST_DIR`, Tauri `BUNDLE_SRC`, iOS `devicectl`, plus negative `out/` mocks) AND sweeps every live git repo it applies to, failing on any false positive before you report the change as done.
 
    **A word scan reads string escapes as breaks.** *Trigger:* a guard or codemod finds a word
    in source with a letter-boundary check (`(?<![A-Za-z])Name`). *Discrimination:* in source text
@@ -163,7 +164,8 @@ each twin in the same change; write a test that fails on the old code.
    `main.swift` when several files are passed to `swiftc`), compile it with the SMALLEST set of
    `Sources/*.swift` it needs, and run it from `build.sh` BEFORE the script deletes the
    installed app, so a failure leaves the working app in place. Keep window-showing code out of
-   that set (a test binary should never put a window on screen), so split a view class into its own file. Prove the guard bites by compiling it
+   that set: a test binary whose sources order a
+   window in would flash it on screen, so split a view class into its own file. Prove the guard bites by compiling it
    once against the old file (`git show HEAD:Sources/X.swift > <scratch>/X.swift`): it must
    fail there and pass on the fix. Best of all is a MEASURED symptom (lay out with
    `NSLayoutManager` and compare rects), not only a source shape.
@@ -188,7 +190,7 @@ each twin in the same change; write a test that fails on the old code.
    Run it on the old code first: it must name the reported text.
    **A size test is not a position test.** *Trigger:* the defect is about how two
    things line up (a word on a logo's baseline, a label beside an icon). *Discrimination:* the first lockup guard
-   checked only the font size, passed, and the header kept centering the wordmark on the logo's box, and the next report said "the logo text is
+   checked only the font size, passed, and the header kept centering the wordmark on the logo's box; the user: "the logo text is
    still unaligned". *Action:* measure the relation itself in the browser: a zero-height marker inside the word for its
    baseline against the other element's edge, the font's own cap height (`measureText().actualBoundingBoxAscent`), after
    `document.fonts.ready`; prove the assumption it rests on (the logo's letters reach its bottom edge: 0 px, measured).
@@ -212,6 +214,12 @@ each twin in the same change; write a test that fails on the old code.
    and checked to be in it (so a later edit that drops them makes the decision stale and fails it); for leave out, a
    reason. Fail a finding with no decision, and an empty list with no reason. Run it on the output that slipped
    through first: it must fail there (15 ❌), then pass on the fix.
+   **A guard that compares with the last version only misses what the user's edits dropped.** *Trigger:* the guard checks that something carried from one version to the next survives (links,
+   proofs, names). *Discrimination:* a link check passed version 7 because it compared it with version 6 only;
+   version 6, the user's own retyping, had already lost three links that versions 1 to 5 carried, so a one-step check read
+   the loss as the user's choice. *Action:* compare with the union of EVERY earlier version, name where each item was last
+   seen ("linked in V1–V5, gone since V6"), let only a recorded reason excuse a drop, and run it on the version that
+   slipped through: it must fail there (3 ❌), then pass on the fix.
 4. **Written down with its trigger** — the project CLAUDE.md entry says what the class is,
    how a future session detects it (a grep, a measurement), and where the guard lives.
 
