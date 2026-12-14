@@ -33,10 +33,10 @@ Before fixing any bug, the AI checks whether it has been fixed before, and a rep
 
 - 🔎 **Spots repeats on its own** — hears "again", searches the ledger, git log and sibling projects' code
 - 🕵️ **Explains features that went missing** — names the commit that dropped it, then rebuilds it with a test
-- 🎯 **Fixes the source, not the screen** — the one tool every path uses, never a look-alike swap
+- 🎯 **Fixes the source, not the screen** — the shared tool every path uses, plus the rule that let it slip
 - 🧹 **Catches every copy** — every match, its twins, every starting view, every repo it reaches
-- 🚨 **Guards that fail like production** — real data samples, every page and state, proven on old code
-- 📏 **Fixes the rule, not just the code** — widens rules that were too narrow, deletes templates the AI repeats
+- 🚨 **Guards that check results, not steps** — real data, every state, failing on the old code first
+- 🎬 **Conditions built from a real run** — reads the system log, never typed-in sample values
 - 🔬 **Catches bugs too fast or slow to see** — a timing log for stalls, a recorder for flashes
 
 ---
