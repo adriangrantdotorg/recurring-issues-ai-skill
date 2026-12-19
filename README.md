@@ -71,7 +71,7 @@ Report bugs the way you normally do; the skill kicks in on its own.
 | You say | The skill makes |
 | --- | --- |
 | "The save button does nothing." | A **tested fix** that covers look-alike code, plus a first line in `RECURRING.md` |
-| "The dropdown is cut off again." | A **permanent fix**: the source fixed, every copy swept, a test that fails if it returns |
+| "The menu is cut off again." | A **permanent fix**: the source fixed, every copy swept, a test that fails if it returns |
 | "Find a permanent fix for the focus bug." | A **guard test** and a written rule that tells future sessions how to spot it |
 
 ---
