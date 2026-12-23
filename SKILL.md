@@ -181,7 +181,7 @@ each twin in the same change; write a test that fails on the old code.
    `main.swift` when several files are passed to `swiftc`), compile it with the SMALLEST set of
    `Sources/*.swift` it needs, and run it from `build.sh` BEFORE the script deletes the
    installed app, so a failure leaves the working app in place. Keep window-showing code out of
-   that set, so the test binary never puts a window on screen: split a view class into its own file. Prove the guard bites by compiling it
+   that set: a headless test binary should never put a window on screen, so split a view class into its own file. Prove the guard bites by compiling it
    once against the old file (`git show HEAD:Sources/X.swift > <scratch>/X.swift`): it must
    fail there and pass on the fix. Best of all is a MEASURED symptom (lay out with
    `NSLayoutManager` and compare rects), not only a source shape.
@@ -206,7 +206,8 @@ each twin in the same change; write a test that fails on the old code.
    Run it on the old code first: it must name the reported text.
    **A size test is not a position test.** *Trigger:* the defect is about how two
    things line up (a word on a logo's baseline, a label beside an icon). *Discrimination:* the first lockup guard
-   checked only the font size, passed, and the header kept centering the product name on the logo's box, and the report came back. *Action:* measure the relation itself in the browser: a zero-height marker inside the word for its
+   checked only the font size, passed, and the header kept centering the wordmark on the logo's box; the user: "the logo text is
+   still unaligned". *Action:* measure the relation itself in the browser: a zero-height marker inside the word for its
    baseline against the other element's edge, the font's own cap height (`measureText().actualBoundingBoxAscent`), after
    `document.fonts.ready`; prove the assumption it rests on (the logo's letters reach its bottom edge: 0 px, measured).
    **A guard on the reported symptom passes while the fix breaks a neighbour.** *Trigger:* you
@@ -256,7 +257,7 @@ A goes on, B ends, A ends) and checks each one's steps, finish and place on scre
 
 **A check that passes only because of the agent's shell.** *Trigger:* a test passes in the
 agent's session and fails for the user or another tool, or it leaves files behind only sometimes; run
-`env | grep -iE '^(PYTHON|NODE|CI|LANG|LC_)'` and compare with a plain terminal. *Discrimination:* the agent's shell had
+`env | grep -iE '^(PYTHON|NODE|CI|LANG|LC_)'` and compare with a plain terminal. *Discrimination:* Claude's shell had
 `PYTHONDONTWRITEBYTECODE=1`, so a test for "no `__pycache__` left behind" could never fail there, while the same test run elsewhere
 created the folder through its own `python3 -c` calls and then failed on every later run. The code under test was fine;
 the test was the culprit. *Action:* (1) reproduce in a scratch copy with the variable removed (`env -u NAME …`), one
@@ -265,14 +266,14 @@ the code under test, and its own helper calls clean up after themselves (`python
 break the code in a scratch copy and watch it fail.
 
 **A decision inherited from an older repo is unguarded when its test can't run in the new one.**
-*Trigger:* the repo was copied or grown from another, its `RECURRING.md`
+*Trigger:* the repo was copied or grown from another (a shared engine folder copied from a sibling app), its `RECURRING.md`
 carries the old repo's lines, and you are about to apply a general default (an accessibility norm, a library's
-recommended setting) or fix a symptom. *Discrimination:* the parent repo had decided to ignore the OS's Reduce Motion setting; the line sat in the copied
-ledger, but its only test sat in the parent's browser suite, which needs the parent's data and never ran in the new
-repo. A session fixed a "not glowing" status dot by obeying Reduce Motion, from habit, undoing a decision the project
-had already made. *Action:* (1) grep the ledger for the topic BEFORE choosing the fix, even when
+recommended setting) or fix a symptom. *Discrimination:* the older app had decided to ignore the OS's
+Reduce Motion setting; the line sat in the new repo's ledger and its only test sat in the older app's browser suite, which needs
+that app's data and had never run in the new repo. A session fixed a "not glowing" status dot by obeying Reduce Motion,
+from habit, and the user asked why a decision already made in the older build had been missed. *Action:* (1) grep the ledger for the topic BEFORE choosing the fix, even when
 the fix looks like a standard default; (2) for each old-repo decision whose guard cannot run here, add a guard that
-does (a source-scan unit test runs for every firm with no data) and list the rest in the project CLAUDE.md, read
+does (a source-scan unit test runs with no data) and list the rest in the project CLAUDE.md, read
 every session; (3) name the old suite that doesn't run as work to port.
 
 **A "never do X" decision is guarded by a scan for X, everywhere X can come from.** *Trigger:* the first
@@ -305,7 +306,8 @@ what IS the defect (the copy share).
 *Trigger:* the guard you add runs from a script that every job or project keeps its own copy of (a per-job build or
 round script), and a new one starts by copying an older one. *Discrimination:* in a job-application repo, five checks
 each ran from the job's own round script, and the repo's notes told a new job to copy an older script that ran 3 of
-the 5, so a new job's first draft could skip two checks until commit time. *Action:* put every check in ONE shared runner the scripts
+the 5, so a new job's first draft could skip two checks until commit time; the user asked whether the checks run "whenever
+you're creating a V1 … not just for this particular job". *Action:* put every check in ONE shared runner the scripts
 call (one call for the check step, one that stops before anything is written); add a repo check that fails any script
 still in use that doesn't call it, its message naming the script to copy; point the docs at that script; a new check
 goes into the runner only, so every project gets it at once.
@@ -323,21 +325,21 @@ saved in a record. *Discrimination:* a "pictures in the review" fix was tested a
 never disappears, while 44 of 57 real pages were deleted with their scratchpads and worktrees before the weekend; the
 test passed and the review went back to text. *Action:* the guard deletes (or breaks) the resource the way production
 does, then checks the result still holds; when the resource is known to vanish, copy what you need at the moment it
-exists, and make the fallback LOUD (a red line on the
+exists (keep a copy inside the repo), and make the fallback LOUD (a red line on the
 card), never a quiet degrade.
 
 **A test fed a message shape you INVENTED is not a guard.** *Trigger:* the code under test
 reads data another program produces (a daemon's WebSocket or HTTP JSON, a CLI's `--json`, a file another app
 writes), and the test builds that data by hand. *Discrimination:* the tests sent `"device": ["id": "x"]` while
-the real daemon sends `"device": "Mac Mini 2024"`; every test passed, and in production every message read as
+the real daemon sends `"device": "Living Room Speaker"`; every test passed, and in production every message read as
 "paused", so Repeat Off took a route that did nothing. A shape copied from the producer's docs is better than a
 guess and still second best. *Action:* capture one real sample from the running producer (`curl` its state route,
 run the CLI) and use it as the fixture, or at least one fixture in that exact shape; name where it came from in a
 comment; prove the guard fails on the old code before calling the fix done.
-The same holds for a LAYOUT you never saw drawn: an earlier test pinned the new
+The same holds for a LAYOUT you never saw drawn: the first test pinned the new
 Box shape exactly, passed, and pinned the very shape that overlapped on desktop; the harness has no pixels. When the
 test can't see the screen, the guard encodes a shape a sibling element ALREADY draws right in the user's screenshots (name
-it in the test's comment), never your new theory. Check the sibling has the same NEIGHBOURS too: a second
+it in the test's comment), never your new theory. Check the sibling has the same NEIGHBOURS too: the second
 fix copied the header's − ("a Button direct in its row draws right"), but the header had nothing above it and also
 overflowed, hidden by the band's scroll; the third report showed the real rule (lines of Buttons need a blank line
 between). Before copying, read the screenshot for the sibling's edges, not only its middle.
@@ -356,7 +358,7 @@ fixtures and a quoted mention of the line allowed, so it bites in running sessio
 production loads it.** *Trigger:* you fixed a hang, freeze or race by moving the
 named callers (two bridge calls off the main thread), and the same symptom comes back. *Discrimination:* the first fix
 held for the calls it moved, but the cause was a shared resource (the dispatch pool) every caller drew on; a name-list
-source scan missed a third caller reached through `SyncAllRun.shared.start`. A clean normal run proves nothing for a
+source scan missed a third caller reached through an indirect start function. A clean normal run proves nothing for a
 load-dependent bug. *Action:* reproduce under the real load (a burst of requests while the store change reloads every
 window), `sample` the stuck process and COUNT threads (100+ waiting = pool starvation, not one bad call), fix the
 shared mechanism, and add a runtime guard that recreates the load; keep any source scan only as a second guard.
@@ -375,9 +377,18 @@ suspecting the app; (3) keep a trace for every failed test (Playwright `trace: "
 network log; (4) before blaming a change for timeouts, read `uptime` and run the same tests on a build WITHOUT the
 change (a load average of 40 timed out 6 of 6 either way).
 
+**"Works sporadically" = the result depends on what came BEFORE: replay pairs, and log what drops the state.**
+*Trigger:* the report says a feature works for item 1 and not for item 2, or "sometimes". *Discrimination:* every check
+of the first fix opened ONE item and passed; the failure needed a longer item shown just before it, so more runs of
+the same check prove nothing. A failure under load is the section above. *Action:* (1) copy the app's source to the
+scratchpad and make every place that can drop the state log its reason with a time; (2) open the reported items back
+and forth 20 times and count (10 of 22 failed, all with one reason); (3) after the fix, try each OTHER input that reaches
+the same drop (a scroll, a press, a key, late content) at several moments: that found a second door, 26 of 34; (4)
+keep that copy of the old code to run the new guard on.
+
 **A fix that did not hold means your model of the bug is wrong: reproduce it where the user sees it
 before writing another fix.** First prove the app the user ran is your build: another worktree session can reinstall a one-copy app over yours
-minutes later. *Trigger:* a repeat report right after a fix you had
+minutes later (compare the installed app's build stamp with the build you made). *Trigger:* a repeat report right after a fix you had
 "verified". *Discrimination:* the forward To-field cursor got three fixes in one day (Tab order, an
 inert frame, an activation repair), each passing a headless probe that could not show the symptom at
 all (an inactive window draws no caret); a log of focus events could not either. *Action:* stop
