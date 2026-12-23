@@ -181,8 +181,7 @@ each twin in the same change; write a test that fails on the old code.
    `main.swift` when several files are passed to `swiftc`), compile it with the SMALLEST set of
    `Sources/*.swift` it needs, and run it from `build.sh` BEFORE the script deletes the
    installed app, so a failure leaves the working app in place. Keep window-showing code out of
-   that set: a test binary whose sources order a
-   window in would put windows on screen, so split a view class into its own file. Prove the guard bites by compiling it
+   that set, so the test binary never puts a window on screen: split a view class into its own file. Prove the guard bites by compiling it
    once against the old file (`git show HEAD:Sources/X.swift > <scratch>/X.swift`): it must
    fail there and pass on the fix. Best of all is a MEASURED symptom (lay out with
    `NSLayoutManager` and compare rects), not only a source shape.
@@ -207,7 +206,7 @@ each twin in the same change; write a test that fails on the old code.
    Run it on the old code first: it must name the reported text.
    **A size test is not a position test.** *Trigger:* the defect is about how two
    things line up (a word on a logo's baseline, a label beside an icon). *Discrimination:* the first lockup guard
-   checked only the font size, passed, and the header kept centering the wordmark on the logo's box, so the logo text stayed unaligned. *Action:* measure the relation itself in the browser: a zero-height marker inside the word for its
+   checked only the font size, passed, and the header kept centering the product name on the logo's box, and the report came back. *Action:* measure the relation itself in the browser: a zero-height marker inside the word for its
    baseline against the other element's edge, the font's own cap height (`measureText().actualBoundingBoxAscent`), after
    `document.fonts.ready`; prove the assumption it rests on (the logo's letters reach its bottom edge: 0 px, measured).
    **A guard on the reported symptom passes while the fix breaks a neighbour.** *Trigger:* you
@@ -242,13 +241,36 @@ each twin in the same change; write a test that fails on the old code.
 Verify with a **measurement**, not a look: geometry (`getBoundingClientRect` centers equal),
 a failing-then-passing test, a count that went to zero.
 
+**Two programs that each work alone take over one shared file.** *Trigger:* a screen
+shows one program's progress inside another's, a run "gets replaced", or you write to a fixed path that more than one
+program or run can open (`/tmp/<app>.log`, a status file, one lock, one global variable); check with
+`grep -rn '<the path>'` over every repo and script that could write it. *Discrimination:* each writer passes its own
+test, because the test runs it alone; the defect needs two at once (a push emptied the progress file a backup was
+still writing, so the backup's last steps showed in the push's card). One program reopening its OWN file is fine.
+*Action:* (1) give each run its own file in one folder (`<app>.d/<run>.log`) and have the reader show every file,
+never a lock that makes one wait; (2) keep reading the old path until every writer is moved, install the reader first,
+then move ALL writers in the same change; (3) check the helpers too: a watcher that quit when "another run takes the
+file" had been leaving the first run unguarded; (4) the guard replays the overlap line for line (A starts, B starts,
+A goes on, B ends, A ends) and checks each one's steps, finish and place on screen; it must fail on the old code;
+(5) prove what really happened from each program's own record (its log, the remote), never from the mixed-up screen.
+
+**A check that passes only because of the agent's shell.** *Trigger:* a test passes in the
+agent's session and fails for the user or another tool, or it leaves files behind only sometimes; run
+`env | grep -iE '^(PYTHON|NODE|CI|LANG|LC_)'` and compare with a plain terminal. *Discrimination:* the agent's shell had
+`PYTHONDONTWRITEBYTECODE=1`, so a test for "no `__pycache__` left behind" could never fail there, while the same test run elsewhere
+created the folder through its own `python3 -c` calls and then failed on every later run. The code under test was fine;
+the test was the culprit. *Action:* (1) reproduce in a scratch copy with the variable removed (`env -u NAME …`), one
+line per suspect, until exactly one leaves the file; (2) the test deletes that variable from the environment it hands
+the code under test, and its own helper calls clean up after themselves (`python3 -B`); (3) run it both ways, then
+break the code in a scratch copy and watch it fail.
+
 **A decision inherited from an older repo is unguarded when its test can't run in the new one.**
-*Trigger:* the repo was copied or grown from another (an engine folder copied from an earlier app), its `RECURRING.md`
+*Trigger:* the repo was copied or grown from another, its `RECURRING.md`
 carries the old repo's lines, and you are about to apply a general default (an accessibility norm, a library's
-recommended setting) or fix a symptom. *Discrimination:* the older app had decided to ignore the Mac's
-Reduce Motion setting; the line sat in the new repo's ledger and its only test sat in the older app's browser suite, which needs
-the older app's data and had never run in the new repo. A session fixed a "not glowing" status dot by obeying Reduce Motion,
-from habit, undoing a decision already on record. *Action:* (1) grep the ledger for the topic BEFORE choosing the fix, even when
+recommended setting) or fix a symptom. *Discrimination:* the parent repo had decided to ignore the OS's Reduce Motion setting; the line sat in the copied
+ledger, but its only test sat in the parent's browser suite, which needs the parent's data and never ran in the new
+repo. A session fixed a "not glowing" status dot by obeying Reduce Motion, from habit, undoing a decision the project
+had already made. *Action:* (1) grep the ledger for the topic BEFORE choosing the fix, even when
 the fix looks like a standard default; (2) for each old-repo decision whose guard cannot run here, add a guard that
 does (a source-scan unit test runs for every firm with no data) and list the rest in the project CLAUDE.md, read
 every session; (3) name the old suite that doesn't run as work to port.
@@ -290,8 +312,8 @@ goes into the runner only, so every project gets it at once.
 
 **A look guard that reads an empty page is not a guard.** *Trigger:* a browser test checks how
 pages look (fonts, contrast, cards) on a made-up test copy of the data. *Discrimination:* the test data had no funds,
-deals or Tracking items, so "small labels are never in the heading font" passed on an empty list page; the
-first real rows the user looked at showed names in the tiny heading font, a wrong header and an empty picture slot.
+deals or Tracking items, so "small labels are never in the heading font" passed on an empty Co-Investors page; the
+first rows the user asked to see showed fund names in the tiny heading font, an "Area" header and an empty picture slot.
 *Action:* give the test data at least a few rows for every page the look tests visit, and add rows whenever a page
 turns out empty; the same data serves the review copy the user looks at.
 
@@ -301,18 +323,18 @@ saved in a record. *Discrimination:* a "pictures in the review" fix was tested a
 never disappears, while 44 of 57 real pages were deleted with their scratchpads and worktrees before the weekend; the
 test passed and the review went back to text. *Action:* the guard deletes (or breaks) the resource the way production
 does, then checks the result still holds; when the resource is known to vanish, copy what you need at the moment it
-exists (for example, pages and their pictures into a kept folder in the repo), and make the fallback LOUD (a red line on the
+exists, and make the fallback LOUD (a red line on the
 card), never a quiet degrade.
 
 **A test fed a message shape you INVENTED is not a guard.** *Trigger:* the code under test
 reads data another program produces (a daemon's WebSocket or HTTP JSON, a CLI's `--json`, a file another app
 writes), and the test builds that data by hand. *Discrimination:* the tests sent `"device": ["id": "x"]` while
 the real daemon sends `"device": "Mac Mini 2024"`; every test passed, and in production every message read as
-"paused", so a repeat-off command took a route that did nothing. A shape copied from the producer's docs is better than a
+"paused", so Repeat Off took a route that did nothing. A shape copied from the producer's docs is better than a
 guess and still second best. *Action:* capture one real sample from the running producer (`curl` its state route,
 run the CLI) and use it as the fixture, or at least one fixture in that exact shape; name where it came from in a
 comment; prove the guard fails on the old code before calling the fix done.
-The same holds for a LAYOUT you never saw drawn: a test pinned the new
+The same holds for a LAYOUT you never saw drawn: an earlier test pinned the new
 Box shape exactly, passed, and pinned the very shape that overlapped on desktop; the harness has no pixels. When the
 test can't see the screen, the guard encodes a shape a sibling element ALREADY draws right in the user's screenshots (name
 it in the test's comment), never your new theory. Check the sibling has the same NEIGHBOURS too: a second
@@ -334,7 +356,7 @@ fixtures and a quoted mention of the line allowed, so it bites in running sessio
 production loads it.** *Trigger:* you fixed a hang, freeze or race by moving the
 named callers (two bridge calls off the main thread), and the same symptom comes back. *Discrimination:* the first fix
 held for the calls it moved, but the cause was a shared resource (the dispatch pool) every caller drew on; a name-list
-source scan missed a third caller reached through a shared start function. A clean normal run proves nothing for a
+source scan missed a third caller reached through `SyncAllRun.shared.start`. A clean normal run proves nothing for a
 load-dependent bug. *Action:* reproduce under the real load (a burst of requests while the store change reloads every
 window), `sample` the stuck process and COUNT threads (100+ waiting = pool starvation, not one bad call), fix the
 shared mechanism, and add a runtime guard that recreates the load; keep any source scan only as a second guard.
@@ -371,12 +393,14 @@ as counted). Then, briefly: why it kept recurring (the real cause), what now mak
 impossible (the producer + the guard), and the measurement.
 
 **A gap the fix leaves open carries its fix in the same breath.** *Trigger:* your report names
-something still wrong after the fix ("one gap remains", "still possible", "except when …"). *Discrimination:* a fix report that ends "⚠️ One gap remains: … the card can still get stuck" with no fix
-leaves the reader asking what the fix is; state a problem only with its solution, briefly.
+something still wrong after the fix ("one gap remains", "still possible", "except when …"). *Discrimination:* a report that ends "⚠️ One gap remains: … the card can still get stuck" with no fix leaves the user to ask for one; a problem stated without a solution is the defect. Keep it brief.
 *Action:* small and safe → fix it before replying and report it as fixed; otherwise one line `❌ Not fixed: <what goes
-wrong>`, then your fix in one or two lines, then the question (both options
+wrong>`, then your fix in one or two lines, then a clear question (both options
 named, a short table, answer words = column names). A fix that needs the user's OK first (a background watcher, a privacy
 setting) is still named, never left out.
+
+Tell the user about the written rule from the checklist in plain words: the file it was saved to (name + path) and what changes (before → now);
+never as Trigger / Discrimination / Action labels.
 
 ## 4. Ledger — after EVERY defect fix, repeat or not
 
@@ -392,6 +416,10 @@ MM-DD-YY · <symptom keywords, the words the user would use> · <Nth> report · 
 - Symptom words are for FUTURE GREPS — write the words the user uses ("misaligned", "cut off",
   "nothing happens"), plus the component name.
 - A first-time fix still gets a line (`1st report`) — that line is what turns the next mention
-  into a detected repeat. A bare `guard: none` no longer passes: name why no test can run.
+  into a detected repeat. A bare `guard: none` does not pass: name why no test can run.
 - A line with `guard: none` whose count reaches 2 is the ledger telling you step 2 is due.
 
+## Where the rule lives
+
+Add one line to your global `~/.claude/CLAUDE.md`, such as "A defect reported a SECOND time gets a PERMANENT fix", so every session knows to load this
+skill, the playbook that line points to.
