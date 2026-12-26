@@ -35,9 +35,9 @@ Before fixing any bug, the AI checks whether it has been fixed before, and a rep
 - 🕵️ **Explains features that went missing** — names the commit that dropped it, then rebuilds it with a test
 - 🎯 **Fixes the source, not the screen** — the shared tool every path uses, plus the rule that let it slip
 - 🧹 **Catches every copy** — every match, its twins, every starting view, every repo it reaches
-- 🚨 **Guards that check results, not steps** — real data, every state, failing on the old code first
-- 🎬 **Conditions built from a real run** — reads the system log, never typed-in sample values
-- 🔬 **Catches bugs too fast or slow to see** — a timing log for stalls, a recorder for flashes
+- 🚨 **Guards that check results, not steps** — real recorded data, every state, the next step, failing first
+- 🧪 **Tests that can't fool you** — never passing only in the AI's shell, never touching real data
+- 🔬 **Cracks bugs that come and go** — replays what came before, two programs at once, timing logs
 
 ---
 
