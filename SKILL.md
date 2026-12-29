@@ -5,12 +5,11 @@ description: "Recognize that a defect the user reports has come up BEFORE and gi
 
 # Recurring issues: second mention → permanent fix
 
-The standard: when the same issue is mentioned **two or more times**, a patch
+When the same issue is mentioned **two or more times**, a patch
 is no longer acceptable — the fix must make the class impossible to reintroduce silently.
 Sessions cannot see each other, so a repeat ALWAYS looks new unless you check history first.
-In one app, a keycap misalignment reached a third report before the user had to say "this isn't the first
-time"; the cause (⌘⇧ glyphs missing from the app's fonts, six separate keycap styles) had
-been there all along.
+A keycap misalignment, for example, can reach a third report while its real cause (⌘⇧ glyphs
+missing from the app's fonts, six separate keycap styles) has been there all along.
 
 ## 1. Detect — before touching code for any reported defect
 
@@ -26,7 +25,7 @@ grep -niE '<words>' CLAUDE.md                           # project gotchas / stan
 git log --oneline -i --grep='<word>' | head -20         # past fix commits
 ```
 
-When the project keeps issue notes (a folder of bug-report notes), grep those
+When the project keeps issue notes (a notes folder, an `issues/` directory), grep those
 too — `grep -rliE '<words>' "<notes folder>"` — and the session transcripts as
 a last resort (`grep -l -iE '<words>' ~/.claude/projects/<slug>/*.jsonl`).
 
@@ -37,12 +36,12 @@ a last resort (`grep -l -iE '<words>' ~/.claude/projects/<slug>/*.jsonl`).
 | Same SYMPTOM, any surface or cause (keycaps misaligned in Settings, then the strip) | A different symptom in the same component |
 | An earlier fix that addressed one instance | A new feature request that touches the same area |
 | The user's own words calling it a repeat — even with no ledger hit | |
-| The same CLASS in a new flow: an earlier fix covered one path (e.g. a restored selection the view no longer held) and the report arrives through another (an account filter change left an excluded email in the pane) | A look-alike whose cause is a different class (a slow fetch is not a stale selection) |
+| The same CLASS in a new flow: an earlier fix covered one path (a restored selection the view no longer held) and the report arrives through another (an account filter change left an excluded item in the pane) | A look-alike whose cause is a different class (a slow fetch is not a stale selection) |
 
-| A WRITTEN RULE already covered the class but named it too narrowly (e.g. a skill said "never put a margin on a LINE"; the `---` rule WIDGET carried the margin and made the cursor jump) | |
-| The first fix went into ONE instance and a skill NOTE, never into the TOOL that does the action (e.g. one automation was fixed and a note written, while the shared helper script and every other caller kept doing the old thing). A note is not the producer: fix the tool every path goes through, and add a hook or check that blocks the old way | |
-| The first fix took the user's word in the CODE's narrower meaning (e.g. "text blocks should have a copy button"; the code's comment defined a text block as a fence, so only 4-space blocks were added and the user reported inline code two days later). Before fixing a request that names a category or says "all", list every kind of thing on the user's screen that word could cover, and build for all of them or name the ones left out | |
-| The fix SWAPPED the thing the user objected to for a look-alike (e.g. design pages: page screenshots → live scaled frames of the pages → a switcher strip above the page; "I'm still seeing screenshots", then "never include these top frames"). To the user it is the same thing whatever draws it. Fix = remove the whole category (the bare page, nothing added), never a new kind of wrapper | |
+| A WRITTEN RULE already covered the class but named it too narrowly (a rule said "never put a margin on a LINE"; the `---` rule WIDGET carried the margin and made the cursor jump) | |
+| The first fix went into ONE instance and a skill NOTE, never into the TOOL that does the action (one script that opened files in the wrong place was fixed and a note written, while the shared helper every other script calls kept doing it). A note is not the producer: fix the tool every path goes through, and add a hook or check that blocks the old way | |
+| The first fix took the user's word in the CODE's narrower meaning ("text blocks should have a copy button"; the code's comment defined a text block as a fence, so only 4-space blocks were added and inline code was reported next). Before fixing a request that names a category or says "all", list every kind of thing on the user's screen that word could cover, and build for all of them or name the ones left out | |
+| The fix SWAPPED the thing the user objected to for a look-alike (design preview pages: page screenshots → live scaled frames of the pages → a switcher strip above the page; "I'm still seeing screenshots"). To the user it is the same thing whatever draws it. Fix = remove the whole category (the bare page, nothing added), never a new kind of wrapper | |
 
 When the signals can't be read, **treat it as a repeat**.
 
@@ -62,8 +61,8 @@ cause, and still treat it as a repeat.
 
 *Trigger:* the user asks whether a feature was already built here and how it got lost ("investigate if this feature was
 already implemented, if so how did it get lost?"). *Discrimination:* "lost" assumes it once shipped in THIS project.
-In one case, "(DEMO)" in every page title had never been in either of the project's repos: `git log --all -S'(DEMO)'` was empty
-in both. The user had asked for it four days earlier for a different demo site, built from another repo. Grepping only this
+For example, a "(DEMO)" label in every page title may never have been in this repo: `git log --all -S'(DEMO)'` is
+empty, because the user asked for it days earlier for a different site, built from another repo. Grepping only this
 project's own transcripts (`~/.claude/projects/<slug>/`) misses that. *Action:* (1) `git log --all --oneline
 -S'<exact text>'` in every repo the feature should live in. A hit means it was removed: name the commit that dropped
 it. (2) With no hit, grep EVERY project's transcripts for the exact text, `grep -rlF '<text>' ~/.claude/projects
@@ -74,7 +73,7 @@ lost for real later.
 ### A "it took N seconds" report the app left no trace of
 
 - **Trigger:** the report is a DELAY or a stall ("took about 15 seconds", "two windows opened after a while") and nothing records timings (no log, no trace), so the cause can't be proven from the code.
-- **Discrimination:** reading code and guessing ships a fix for the wrong cause; measuring a copy of the data proves only that ONE path is fast. In the case behind this rule, the database write measured 17 ms on a copy, yet the real stall was six overlapping reads at launch, 2.3–4.3 s each, which no code reading showed.
+- **Discrimination:** reading code and guessing ships a fix for the wrong cause; measuring a copy of the data proves only that ONE path is fast. In one desktop app, the database write measured 17 ms on a copy, yet the real stall was six overlapping reads at launch, 2.3–4.3 s each, which no code reading showed.
 - **Action:** in the same turn, add an EVENT-DRIVEN slow-step log (no timer, no background watcher): one line when an IPC call runs past a budget (exempt calls that wait on the network or a dialog), when a key reaches the page late (`performance.now() - e.timeStamp`), when a verb's handler runs long, and for each window open with the wait until it shows. Cap the file size. Fix what IS provable, and say plainly which cause is NOT found yet. Read the log after the next build: it often names the cause within minutes. For overlapping reads, the fix is one at a time with one rerun (`singleFlight`) plus "only the newest answer lands".
 
 ### A defect that "happened too fast to screenshot"
@@ -82,27 +81,27 @@ lost for real later.
 - **Trigger:** the report says it flashed, "for a second", "too fast to screenshot", or the user sends an OLD screenshot of
   a look-alike instead.
 - **Discrimination:** the end state is right, so every check that looks AFTER the action passes. The cause sits
-  between two awaited calls: in one mail app, Update Filter = create the new filter, then delete the old (Gmail has no
-  update), and the store learned of the new one before the delete answered, so the still-open box drew both for that
+  between two awaited calls: in an email client, Update Filter = create the new filter, then delete the old (the
+  mail API has no update), and the store learned of the new one before the delete answered, so the still-open box drew both for that
   round trip. A plain slow screen ("it took 15 s") is the section above, not this.
 - **Action:** (1) list every `await` in the flow and what the screen draws between them; (2) fix the order: finish
   every remote call, close the surface, then apply the store change in ONE batched update (a failed second call gets
-  its own toast); (3) guard: slow the mock's second call (a delay knob in the mock), record every state from before the
+  its own toast); (3) guard: slow the mock's second call (a test-only delay setting), record every state from before the
   click to after it with a `MutationObserver`, and assert no recorded state breaks the rule; it must fail on the old
   order first (there: pill counts 1 → 2, fix stays 1).
 
 ### A fix that switches on what is happening at that moment is built from a REAL recorded run
 
 *Trigger:* the fix adds a condition on state at the moment something fires: which app is in front, a page's address,
-a window's title, whether a process runs, a variable's value (an automation's If condition, a hook's filter, an `if` in an
-app's event handler). *Discrimination:* an app-launch automation got a filter "a browser is in front AND
-its tab is a matching page". It passed 5 probes with typed-in sample values, and the user's next link click still ran
-it: in the real sequence, the app in front at launch was a note app, then the launched app itself. The macOS log
-already held that sequence; nobody asked it which app was in front. A probe with typed values proves only that the
+a window's title, whether a process runs, a variable's value (an automation's condition, a hook's filter, an `if` in an
+app's event handler). *Discrimination:* an automation that runs when an app launches got a filter "a browser is in front AND
+its tab is a certain page". It passed 5 probes with typed-in sample values, and the next real link click still ran
+it: in the real sequence, the app in front at launch was a notes app, then the launched app itself. The macOS log
+held that sequence; nobody had checked it for which app was in front. A probe with typed values proves only that the
 condition reads them correctly, never that the real event produces them. *Action:*
 1. Before writing the condition, pull ONE real past run from the record and read each value the condition will test,
    at that moment: `/usr/bin/log show --start … --end …` (front apps: `process == "runningboardd" AND eventMessage
-   CONTAINS "\"frontmost:"`; launches and quits of an app), the automation tool's log, the app's own log. Write the times into the
+   CONTAINS "\"frontmost:"`; launches and quits of an app), or the app's own log. Write the times into the
    reply's working notes, not from memory.
 2. No real run on record and none I can cause safely: build the condition from what the record CAN show, and say
    in the first line of the report "❓ Not proven on a real <event>", never "✅ Fixed".
@@ -111,28 +110,28 @@ condition reads them correctly, never that the real event produces them. *Action
 ## 2. The permanent fix — all four, or it isn't permanent
 
 **Steps 2 (twins) and 3 (a guard that fails) apply to EVERY defect fix, first report included.**
-*Trigger:* you are fixing any defect, new or repeat. *Discrimination:* two repeats in one app came from a
-first fix that skipped them because this checklist ran only on second reports: a link-bubble width fix
-never looked at its twin, the hovered-link pill (same shape), which came back as "the URL types itself
-out"; a toolbar clamp shipped with `guard: none`, and a later change (the bar hides while the mouse is
-down) broke it silently. A repeat still gets all four steps and the 🔁 report line. *Action:* before the ledger line,
-grep for the shape (not a hand list: one scan of every `position: fixed` rule found 9 more boxes) and fix
-each twin in the same change; write a test that fails on the old code.
+*Trigger:* you are fixing any defect, new or repeat. *Discrimination:* repeats often come from a first fix that skipped these
+two steps: a link-bubble width fix never looks at its twin, the hovered-link pill with the same shape, which then
+comes back as its own report; a toolbar position fix ships with `guard: none`, and a later change (the bar hides
+while the mouse is down) breaks it silently. A repeat still gets all four steps and the 🔁 report line. *Action:* before the ledger line,
+grep for the shape (not a hand list: one scan of every `position: fixed` rule in an app found 9 more boxes) and fix
+each twin in the same change; write a test that fails on the old code. Every
+new ledger line names its `twins:` and its `guard:`, never a bare `guard: none`. Put a ` · ` separator before each
+field, not a period, so the ledger stays easy to search.
 
 1. **Root cause at the ONE producer.** Find the single place the wrong thing is made (a
    formatter, a style, a query, a helper) and fix it there — or route every producer through
    one new component / function. Patching the screen in the screenshot is the failure mode.
 2. **Sweep every instance.** `grep` the whole codebase for the pattern; migrate all of them
    in the same change, not only the one reported. **Include the TWINS**: when a flow
-   has two paths (new repo vs linked; web vs native; edit vs preview mode),
-   the same defect or feature almost always exists on the other path — three gaps in one day
-   came from fixing one path only. Name the twin in the fix and give it the same test.
+   has two paths (new project vs linked project; web vs native; edit vs preview mode),
+   the same defect or feature almost always exists on the other path. Name the twin in the fix and give it the same test.
    **The guard reads EVERY page and EVERY data state, never a hand-picked list.** *Trigger:* the
    guard you are writing or extending walks pages, screens or views (a phone-width check, a look test, a "words on a
-   card" scan). *Discrimination:* the phone test checked 7 hand-picked pages, so Filings and both fund pages scrolled
-   sideways unseen; the look test read only the sample data and the List view, so an empty Today, an empty Pipeline
-   and the Board view broke unseen; a missing page and an error page had no state in any test. *Action:* loop over the
-   app's shared every-page list (e.g. a `PAGES` array in `tests/e2e/pages.ts`), and add the states a sample can't reach as
+   card" scan). *Discrimination:* in one web app the phone test checked 7 hand-picked pages, so three others scrolled
+   sideways unseen; the look test read only the sample data and the list view, so the empty pages
+   and the board view broke unseen; a missing page and an error page had no state in any test. *Action:* loop over the
+   app's shared every-page list (for example a `PAGES` constant the tests import), and add the states a sample can't reach as
    addresses: an empty filter (`?q=no-such-x`), each alternate view (`?view=board`), a missing address, a mistyped id.
    A state no test can reach (a whole empty database) gets one look in the screen review on a second server.
    The same holds for DATA a fix must reach: a sweep that rewrites stored links must
@@ -140,34 +139,40 @@ each twin in the same change; write a test that fails on the old code.
    table: each jsonb column and each text column named `*url` / `*site` / `*link`) and fails on a column that is in
    neither the sweep's list nor a `NOT_LINKS` list with its reason, and on a `NOT_LINKS` name the schema no longer has.
    Its first run found 6 columns a hand-written list had missed.
+   **Sweep what the PERSON can do to the thing, not only the code.** *Trigger:* the fix teaches a tool to
+   recognize and leave alone a file, row or setting the user made. *Discrimination:* a clean-up tool learned that a
+   RENAMED file is the user's; hours later the user moved that file into a folder of their own, and the next run would
+   have thrown its original away, though the first fix had a passing test. *Action:* list each thing a person can do to
+   it (rename, move into a folder, copy, edit, add a new one) and give the self-test one case for each; recognize
+   ownership by what the tool itself writes, so anything else is the user's by default.
    **Sweep the CONTEXTS a fix runs in, not only the call sites.** *Trigger:* the fix lives
    inside a branch (a view check, a mode, `if inbox`, `if searching`), or the sweep is "every verb that does X".
-   *Discrimination:* in a mail app, every archive / delete / move verb was swept for "archive in a search → Not shown in
+   *Discrimination:* in an email client every archive / delete / move verb was swept for "archive in a search → Not shown in
    list", but each fix sat inside the Inbox-view branch; a saved search begun in a LABEL view never
-   reached it, and the user reported it a second time the next day ("how did you miss this view"). The verbs were all
+   reached it, and the same defect was reported a second time. The verbs were all
    covered; the places the user starts from were not. *Action:* list the states a user can be in when the verb runs
    (each view, each mode, search on or off, one account or many) and test the fix from each; put the fix BEFORE any
-   such gate, and make the guard check that order in the source (e.g. a `searchAdvance.guard.test.ts`: every verb
-   calls `noteSearchAct` before the first view check; 9 of 10 cases failed on the old code).
+   such gate, and make the guard check that order in the source (every verb
+   calls the shared fix before the first view check, and the test fails on the old code).
 3. **An automatic guard that FAILS on regression** — a unit test, a source-scanning test, a
    lint rule, a build-script check, or a hook. A note alone is not a guard. Pattern that
-   worked (e.g. a `keycap.guard.test.ts`): a test that scans `src/**/*.tsx` for the banned
+   works: a test that scans `src/**/*.tsx` for the banned
    shape (raw `<kbd`, a chord printed as JSX text) and lists every offender with file:line.
-   Another pattern (e.g. a `rename.test.ts`): a test that scans source
+   Another pattern: a test that scans source
    for banned lifecycle listeners (e.g. `addEventListener("blur"` or `.onblur` on inline rename
    elements) to prevent fragile synthetic commit triggers. Make the guard's failure message say
    what to use instead.
    **The guard stays inside the project that had the defect; a hook for every project is an ask.**
    *Trigger:* the guard you are about to build would run outside this project: a global hook, a new line in the
-   settings every session loads. *Discrimination:* a guard that runs in every project changes the user's whole setup, not just this repo; one built
-   unasked after a single defect is likely to be unwanted. A test or check in
+   settings every session loads. *Discrimination:* a guard that reaches other projects changes how the user works
+   everywhere, so it needs their yes first. A test or check in
    the project's own repo needs no ask. *Action:* build the project's guard; offer anything wider once, in one line,
    and build it only after a yes.
 
-   **A shared build check or cross-repo rule must sweep every repo it applies to before it ships.**
-   *Trigger:* you add or edit a check in a shared script (a skill's check script, a shared sync script, a hook) or a rule that applies across several repos.
-   *Discrimination:* a new `/Applications` destination check was tested only on one repo and a 2-line `/tmp` mock; sweeping every repo it covered showed false positives on two-line `DEST_DIR` worktree-native scripts, Tauri `BUNDLE_SRC` scripts, iOS `devicectl` scripts, and extension `$ASSETS` helpers. Testing a fleet-wide check on one repo + one synthetic mock hides the other architectures in the fleet.
-   *Action:* every shared check carries a `--self-test` mode that tests positive and negative fixtures for each build archetype in use (e.g. single-instance `/Applications`, worktree-native `DEST_DIR`, Tauri `BUNDLE_SRC`, iOS `devicectl`, extension `$ASSETS`, plus negative `out/` and `~/Applications` mocks) AND sweeps every live git repo the check covers to fail on any false positive before you report the change as done.
+   **A shared build check or cross-repo rule must sweep every repo it covers before it ships.**
+   *Trigger:* you add or edit a check in a script that several repos share, or a rule that applies to more than one repo.
+   *Discrimination:* testing a shared check on one repo and one synthetic mock hides the other build setups it will meet, and it then raises false positives on them.
+   *Action:* give every shared check a `--self-test` mode with passing and failing fixtures for each kind of build it covers, and run it over every live repo it applies to; fix any false positive before you report the change as done.
 
    **A word scan reads string escapes as breaks.** *Trigger:* a guard or codemod finds a word
    in source with a letter-boundary check (`(?<![A-Za-z])Name`). *Discrimination:* in source text
@@ -181,7 +186,7 @@ each twin in the same change; write a test that fails on the old code.
    `main.swift` when several files are passed to `swiftc`), compile it with the SMALLEST set of
    `Sources/*.swift` it needs, and run it from `build.sh` BEFORE the script deletes the
    installed app, so a failure leaves the working app in place. Keep window-showing code out of
-   that set: a guard binary should never put a window on screen, so split a view class into its own file. Prove the guard bites by compiling it
+   that set, so the test never puts a window on screen: split a view class into its own file. Prove the guard bites by compiling it
    once against the old file (`git show HEAD:Sources/X.swift > <scratch>/X.swift`): it must
    fail there and pass on the fix. Best of all is a MEASURED symptom (lay out with
    `NSLayoutManager` and compare rects), not only a source shape.
@@ -206,7 +211,8 @@ each twin in the same change; write a test that fails on the old code.
    Run it on the old code first: it must name the reported text.
    **A size test is not a position test.** *Trigger:* the defect is about how two
    things line up (a word on a logo's baseline, a label beside an icon). *Discrimination:* the first lockup guard
-   checked only the font size, passed, and the header kept centering the app's name on the logo's box, and the user reported the logo text still unaligned. *Action:* measure the relation itself in the browser: a zero-height marker inside the word for its
+   checked only the font size, passed, and the header kept centering the word on the logo's box, so the
+   logo text was still unaligned. *Action:* measure the relation itself in the browser: a zero-height marker inside the word for its
    baseline against the other element's edge, the font's own cap height (`measureText().actualBoundingBoxAscent`), after
    `document.fonts.ready`; prove the assumption it rests on (the logo's letters reach its bottom edge: 0 px, measured).
    **A guard on the reported symptom passes while the fix breaks a neighbour.** *Trigger:* you
@@ -223,13 +229,13 @@ each twin in the same change; write a test that fails on the old code.
    the guard you write proves a step was DONE (a source read, a list gathered, a review run) for a step whose point
    is a decision about what it found. *Discrimination:* a check that every past document was read (a quote found in
    each) passed while the round it fed ignored all 15 lines the reading had listed: the list sat in a file no tool
-   read. Proof of reading is not proof of acting; the user: "make a judgment call as to whether it makes sense …
-   utilize that content, improve upon it, or ignore it". *Action:* make each finding a record the guard reads, with
+   read. Proof of reading is not proof of acting: each finding needs a decision to
+   use it, improve on it, or leave it out. *Action:* make each finding a record the guard reads, with
    a decision field (use / improve / leave out) and its evidence: for use or improve, words quoted from the OUTPUT
    and checked to be in it (so a later edit that drops them makes the decision stale and fails it); for leave out, a
    reason. Fail a finding with no decision, and an empty list with no reason. Run it on the output that slipped
    through first: it must fail there (15 ❌), then pass on the fix.
-   **A guard that compares with the last version only misses what the user's edits dropped.** *Trigger:* the guard checks that something carried from one version to the next survives (links,
+   **A guard that compares with the last version only misses what the USER'S edits dropped.** *Trigger:* the guard checks that something carried from one version to the next survives (links,
    proofs, names). *Discrimination:* a link check passed version 7 because it compared it with version 6 only;
    version 6, the user's own retyping, had already lost three links that versions 1 to 5 carried, so a one-step check read
    the loss as the user's choice. *Action:* compare with the union of EVERY earlier version, name where each item was last
@@ -254,9 +260,9 @@ file" had been leaving the first run unguarded; (4) the guard replays the overla
 A goes on, B ends, A ends) and checks each one's steps, finish and place on screen; it must fail on the old code;
 (5) prove what really happened from each program's own record (its log, the remote), never from the mixed-up screen.
 
-**A check that passes only because of the agent's shell.** *Trigger:* a test passes in the
+**A check that passes only because of the AGENT'S shell.** *Trigger:* a test passes in the
 agent's session and fails for the user or another tool, or it leaves files behind only sometimes; run
-`env | grep -iE '^(PYTHON|NODE|CI|LANG|LC_)'` and compare with a plain terminal. *Discrimination:* Claude's shell had
+`env | grep -iE '^(PYTHON|NODE|CI|LANG|LC_)'` and compare with a plain terminal. *Discrimination:* the agent's shell had
 `PYTHONDONTWRITEBYTECODE=1`, so a test for "no `__pycache__` left behind" could never fail there, while the same test run elsewhere
 created the folder through its own `python3 -c` calls and then failed on every later run. The code under test was fine;
 the test was the culprit. *Action:* (1) reproduce in a scratch copy with the variable removed (`env -u NAME …`), one
@@ -265,14 +271,14 @@ the code under test, and its own helper calls clean up after themselves (`python
 break the code in a scratch copy and watch it fail.
 
 **A decision inherited from an older repo is unguarded when its test can't run in the new one.**
-*Trigger:* the repo was copied or grown from another (an engine folder copied from a sibling project), its `RECURRING.md`
+*Trigger:* the repo was copied or grown from another, its `RECURRING.md`
 carries the old repo's lines, and you are about to apply a general default (an accessibility norm, a library's
-recommended setting) or fix a symptom. *Discrimination:* the older repo had decided its app ignores the OS's Reduce Motion setting; the line sat in the new repo's ledger, but
-its only test sat in the older repo's browser suite, which needs that repo's data and had never run in the new one. A
-session fixed a "not glowing" status dot by obeying Reduce Motion, from habit, undoing a decision it should already
-have known. *Action:* (1) grep the ledger for the topic BEFORE choosing the fix, even when
+recommended setting) or fix a symptom. *Discrimination:* an older web app had decided to ignore the system's
+Reduce Motion setting; the line was carried into the new repo's ledger, but its only test sat in the old browser suite,
+which needs the old repo's data and had never run in the new one. A session then fixed a "not glowing" status dot by
+obeying Reduce Motion, from habit, which reversed a decision already on record. *Action:* (1) grep the ledger for the topic BEFORE choosing the fix, even when
 the fix looks like a standard default; (2) for each old-repo decision whose guard cannot run here, add a guard that
-does (a source-scan unit test runs for every firm with no data) and list the rest in the project CLAUDE.md, read
+does (a source-scan unit test needs no data) and list the rest in the project CLAUDE.md, read
 every session; (3) name the old suite that doesn't run as work to port.
 
 **A "never do X" decision is guarded by a scan for X, everywhere X can come from.** *Trigger:* the first
@@ -283,7 +289,7 @@ mockups themselves held 18 more. A guard on instances can't see new code. *Actio
 the banned shape across the whole source AND the folders code is copied from (mockups, templates, an older repo's
 copy), with its failure message naming what to use instead; keep the instance test as a second guard.
 
-**A guard that reads the AI's own REASON for the output, never the output, passes anything.**
+**A guard that reads the agent's own REASON for the output, never the output, passes anything.**
 *Trigger:* a repeat comes back although every guard passed, and those guards ask the AI to record a justification
 per item (a quote, a reason, a call) and then check that the justification exists. *Discrimination:* five earlier
 fixes each added such a guard for "the first draft reads as copied from the last project's"; each passed the sixth
@@ -297,7 +303,7 @@ repo's own text) and say so in the report; (3) run the new measure on the output
 **A stand-in measure made pass/fail gets written to, not met.** *Trigger:* the new guard fails an output
 for lacking a surface signal (the source's own phrases, a keyword count, a length). *Discrimination:* a rule "every
 sentence shares two words in a row with the brief" was meant to catch sentences that answer nothing asked for; within
-one draft it had bent four sentences into borrowed phrases, and the user asked why that was a good thing at all.
+one draft it had bent four sentences into borrowed phrases, which made the text worse.
 *Action:* a signal that only hints at the goal prints a warning for a human read and never blocks; block only on
 what IS the defect (the copy share).
 
@@ -305,7 +311,7 @@ what IS the defect (the copy share).
 *Trigger:* the guard you add runs from a script that every job or project keeps its own copy of (a per-job build or
 round script), and a new one starts by copying an older one. *Discrimination:* in a job-application repo, five checks
 each ran from the job's own round script, and the repo's notes told a new job to copy an older script that ran 3 of
-the 5, so a new job's first draft could skip two checks until commit time. The checks must run for every new job's first draft, not just the one being fixed. *Action:* put every check in ONE shared runner the scripts
+the 5, so a new job's first draft could skip two checks until commit time. *Action:* put every check in ONE shared runner the scripts
 call (one call for the check step, one that stops before anything is written); add a repo check that fails any script
 still in use that doesn't call it, its message naming the script to copy; point the docs at that script; a new check
 goes into the runner only, so every project gets it at once.
@@ -321,19 +327,19 @@ says; when it doesn't, point the notes at one that does; (3) the guard runs on t
 one (it must pass).
 
 **A look guard that reads an empty page is not a guard.** *Trigger:* a browser test checks how
-pages look (fonts, contrast, cards) on a made-up test copy of the data. *Discrimination:* the test data had no funds,
-deals or Tracking items, so "small labels are never in the heading font" passed on an empty Co-Investors page; the
-first real rows showed fund names in a tiny display font, an "Area" header and an empty picture slot.
+pages look (fonts, contrast, cards) on a made-up test copy of the data. *Discrimination:* the test data had no rows for
+one list page, so "small labels are never in the heading font" passed on an empty page; the
+first real rows showed names in a tiny heading font, a stray column header and an empty picture slot.
 *Action:* give the test data at least a few rows for every page the look tests visit, and add rows whenever a page
 turns out empty; the same data serves the review copy the user looks at.
 
 **A fix whose test can't fail the way production fails is not a guard.** *Trigger:* a fix
 depends on an outside resource being there later: a file in a scratchpad or worktree, a cache, a server, a page path
-saved in a record. *Discrimination:* a "pictures in the review" fix was tested against a fixture page that
+saved in a record. *Discrimination:* a fix that added pictures to a review page was tested against a fixture page that
 never disappears, while 44 of 57 real pages were deleted with their scratchpads and worktrees before the weekend; the
 test passed and the review went back to text. *Action:* the guard deletes (or breaks) the resource the way production
 does, then checks the result still holds; when the resource is known to vanish, copy what you need at the moment it
-exists (keep the pages and their pictures in a folder the project owns), and make the fallback LOUD (a red line on the
+exists, and make the fallback LOUD (a red line on the
 card), never a quiet degrade.
 
 **One new test file can send the whole suite to the REAL data.** *Trigger:* a repo's tests
@@ -355,21 +361,27 @@ in the same test; prefer marking a record as ignored over deleting it.
 **A test fed a message shape you INVENTED is not a guard.** *Trigger:* the code under test
 reads data another program produces (a daemon's WebSocket or HTTP JSON, a CLI's `--json`, a file another app
 writes), and the test builds that data by hand. *Discrimination:* the tests sent `"device": ["id": "x"]` while
-the real daemon sends `"device": "Mac Mini 2024"`; every test passed, and in production every message read as
-"paused", so the repeat-off command took a route that did nothing. A shape copied from the producer's docs is better than a
+the real daemon sends `"device": "Living Room Speaker"`; every test passed, and in production every message read as
+"paused", so the app's off switch took a route that did nothing. A shape copied from the producer's docs is better than a
 guess and still second best. *Action:* capture one real sample from the running producer (`curl` its state route,
 run the CLI) and use it as the fixture, or at least one fixture in that exact shape; name where it came from in a
 comment; prove the guard fails on the old code before calling the fix done.
-The same holds for a LAYOUT you never saw drawn: an earlier test pinned the new
-Box shape exactly, passed, and pinned the very shape that overlapped on desktop; the harness has no pixels. When the
+The same holds for a LAYOUT you never saw drawn: one test pinned a list's new
+box shape exactly, passed, and pinned the very shape that overlapped on desktop; the harness had no pixels. When the
 test can't see the screen, the guard encodes a shape a sibling element ALREADY draws right in the user's screenshots (name
-it in the test's comment), never your new theory. Check the sibling has the same NEIGHBOURS too: the second
-fix copied the header's − ("a Button direct in its row draws right"), but the header had nothing above it and also
-overflowed, hidden by the band's scroll; the third report showed the real rule (lines of Buttons need a blank line
-between). Before copying, read the screenshot for the sibling's edges, not only its middle.
+it in the test's comment), never your new theory. Check the sibling has the same NEIGHBOURS too: a second
+fix copied the header's − button ("a button placed directly in its row draws right"), but the header had nothing above it and also
+overflowed, hidden by the band's scroll; a third report showed the real rule (lines of buttons need a blank line
+between in that toolkit). Before copying, read the screenshot for the sibling's edges, not only its middle.
+- **A "does this file exist" check runs in a fresh checkout too.** *Trigger:* a pre-commit or CI check
+  fails when a linked or listed file is missing. *Discrimination:* it passes where the file was made and fails in every
+  new worktree or clone, because git ignores that file on purpose (private details, build output); the message reads like
+  a dead link, and it blocks every commit from there. *Action:* before calling a file missing, ask
+  `git check-ignore -q <path>`; an ignored file counts when the checkout the link opens has it. Test three cases:
+  ignored and present there (pass), ignored and nowhere (fail), an ordinary missing file (fail).
 - **Cross-boundary schema parity guard:** When one layer (e.g., Swift/TS UI) serializes shared JSON or IPC payloads read by another layer (e.g., Python/Node CLI), unit tests that construct their own hand-typed fixture dicts in the consumer will keep passing even while production falls back silently to defaults due to a mismatched field name (e.g., `"playlists"` vs `"order"`). The guard must assert key parity directly against the producer's serializer or parse a real sample produced by the upstream component.
 
-**A rule about what the AI's replies SAY: delete the template, and guard where running sessions are reached.** *Trigger:* the repeat is a line or phrase in Claude's chat replies that an instruction file asked for (a
+**A rule about what the AI's replies SAY: delete the template, and guard where running sessions are reached.** *Trigger:* the repeat is a line or phrase in the agent's chat replies that an instruction file asked for (a
 template sentence in CLAUDE.md, an output style, a skill). *Discrimination:* the first fix added an exception under the
 template ("skip it when the reply already lists the files"); a session that had loaded the file earlier never saw the
 exception, and even with it a ready-made sentence gets pasted by habit. Instruction files and the hook LIST load at
@@ -382,7 +394,7 @@ fixtures and a quoted mention of the line allowed, so it bites in running sessio
 production loads it.** *Trigger:* you fixed a hang, freeze or race by moving the
 named callers (two bridge calls off the main thread), and the same symptom comes back. *Discrimination:* the first fix
 held for the calls it moved, but the cause was a shared resource (the dispatch pool) every caller drew on; a name-list
-source scan missed a third caller reached through a shared run helper. A clean normal run proves nothing for a
+source scan missed a third caller reached through a shared object's method. A clean normal run proves nothing for a
 load-dependent bug. *Action:* reproduce under the real load (a burst of requests while the store change reloads every
 window), `sample` the stuck process and COUNT threads (100+ waiting = pool starvation, not one bad call), fix the
 shared mechanism, and add a runtime guard that recreates the load; keep any source scan only as a second guard.
